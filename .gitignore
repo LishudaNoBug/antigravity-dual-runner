@@ -4,16 +4,27 @@
 *.bak
 *.swp
 
-# OS generated files
+# Secrets & Local Environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# OS generated files & local shortcuts
 Thumbs.db
 ehthumbs.db
-Desktop.ini
+[Dd]esktop.ini
 $RECYCLE.BIN/
+.DS_Store
+*.lnk
 
-# Python cache
+# Python cache & virtual environments
 __pycache__/
 *.py[cod]
 *$py.class
+.venv/
+venv/
 
 # IDE configurations
 .vscode/
