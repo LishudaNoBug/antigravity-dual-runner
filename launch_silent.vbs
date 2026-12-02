@@ -6,7 +6,7 @@ strWorkerBat = strDir & "\run_account2.bat"
 q = Chr(34)
 
 ' 测试凭据是否已成功保存 (执行简单的 exit 0 测试)
-intRet = WshShell.Run("cmd.exe /c runas /savecred /user:Antigravity2 ""cmd.exe /c exit 0""", 0, True)
+intRet = WshShell.Run("cmd.exe /c runas /savecred /user:Antigravity2 ""cmd.exe /c exit 0"" < nul", 0, True)
 
 If intRet = 0 Then
     ' 凭据有效：全静默拉起，无任何窗口闪烁、秒开运行

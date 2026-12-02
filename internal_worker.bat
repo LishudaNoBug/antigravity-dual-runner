@@ -29,7 +29,7 @@ REM 2. 科学上网代理配置 (请按需修改；若不需要代理，请设 ENABLE_PROXY=0)
 REM ==================================================
 set "ENABLE_PROXY=1"
 set "PROXY_HOST=127.0.0.1"
-set "PROXY_PORT=7890"
+set "PROXY_PORT=7897"
 
 if "%ENABLE_PROXY%"=="1" (
     set "HTTP_PROXY=http://%PROXY_HOST%:%PROXY_PORT%"
@@ -55,15 +55,22 @@ if exist "C:\Program Files\Google\Chrome\Application\chrome.exe" (
     set "SYS_BROWSER=C:\Program Files\Microsoft\Edge\Application\msedge.exe"
 )
 
+REM 系统默认程序关联 UserChoice 受 ACL 保护无法删除、且指向 Edge，故将 Edge 的 ProgId 处理程序重定向到目标浏览器
+if defined SYS_BROWSER (
+    reg add "HKCU\Software\Classes\MSEdgeHTM" /ve /t REG_SZ /d "URL:HyperText Transfer Protocol" /f >nul 2>&1
+    reg add "HKCU\Software\Classes\MSEdgeHTM" /v "URL Protocol" /t REG_SZ /d "" /f >nul 2>&1
+    reg add "HKCU\Software\Classes\MSEdgeHTM\shell\open\command" /ve /t REG_SZ /d "\"!SYS_BROWSER!\" --single-argument \"%%1\"" /f >nul 2>&1
+    reg delete "HKCU\Software\Classes\MSEdgeHTM\shell\open\command" /v "DelegateExecute" /f >nul 2>&1
+)
 if defined SYS_BROWSER (
     reg add "HKCU\Software\Classes\http" /ve /t REG_SZ /d "URL:HyperText Transfer Protocol" /f >nul 2>&1
     reg add "HKCU\Software\Classes\http" /v "URL Protocol" /t REG_SZ /d "" /f >nul 2>&1
-    reg add "HKCU\Software\Classes\http\shell\open\command" /ve /t REG_SZ /d "\"!SYS_BROWSER!\" --single-argument \"%%%%1\"" /f >nul 2>&1
+    reg add "HKCU\Software\Classes\http\shell\open\command" /ve /t REG_SZ /d "\"!SYS_BROWSER!\" --single-argument \"%%1\"" /f >nul 2>&1
     reg delete "HKCU\Software\Classes\http\shell\open\command" /v "DelegateExecute" /f >nul 2>&1
 
     reg add "HKCU\Software\Classes\https" /ve /t REG_SZ /d "URL:HyperText Transfer Protocol with Privacy" /f >nul 2>&1
     reg add "HKCU\Software\Classes\https" /v "URL Protocol" /t REG_SZ /d "" /f >nul 2>&1
-    reg add "HKCU\Software\Classes\https\shell\open\command" /ve /t REG_SZ /d "\"!SYS_BROWSER!\" --single-argument \"%%%%1\"" /f >nul 2>&1
+    reg add "HKCU\Software\Classes\https\shell\open\command" /ve /t REG_SZ /d "\"!SYS_BROWSER!\" --single-argument \"%%1\"" /f >nul 2>&1
     reg delete "HKCU\Software\Classes\https\shell\open\command" /v "DelegateExecute" /f >nul 2>&1
 )
 

@@ -7,7 +7,7 @@ import os
 
 setup_dual_user_bat = """@echo off
 title Antigravity 双开隔离环境一键配置
-setlocal enabledelayedexpansion
+setlocal
 
 REM ==================================================
 REM 1. 动态获取宿主主用户的真实路径 (兼容提权与多用户上下文)
@@ -33,7 +33,7 @@ net session >nul 2>&1
 if %errorlevel% neq 0 (
     echo ======================================================
     echo [提示] 配置隔离环境需要管理员权限。
-    echo 正在请求管理员权限 (UAC 弹窗)...
+    echo 正在请求管理员权限 ^(UAC 弹窗^)...
     echo 若未弹出，请右键点击本脚本选择【以管理员身份运行】。
     echo ======================================================
     powershell -NoProfile -Command "Start-Process cmd.exe -ArgumentList '/k \\"\\"%~f0\\"\\" \\"\\"%HOST_PROFILE%\\"\\"' -Verb RunAs" 2>nul
@@ -85,7 +85,7 @@ if %errorlevel% equ 0 (
 ) else (
     echo 正在创建本地标准用户 [%TARGET_USER%]...
     net user "%TARGET_USER%" "%TARGET_PASS%" /add /comment:"Antigravity Dual Instance Isolated User"
-    if %errorlevel% neq 0 (
+    if errorlevel 1 (
         echo [错误] 创建用户失败，请检查系统安全策略。
         pause
         exit /b 1
@@ -145,7 +145,7 @@ set "USER_SID="
 for /f "delims=" %%I in ('powershell -NoProfile -Command "([System.Security.Principal.NTAccount]'%TARGET_USER%').Translate([System.Security.Principal.SecurityIdentifier]).Value"') do set "USER_SID=%%I"
 if defined USER_SID (
     reg add "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\ProfileList\\%USER_SID%" /v ProfileImagePath /t REG_EXPAND_SZ /d "%TARGET_PROFILE%" /f >nul 2>&1
-    echo [OK] 注册表 ProfileImagePath (SID: %USER_SID%) 已重定向到: %TARGET_PROFILE%
+    echo [OK] 注册表 ProfileImagePath ^(SID: %USER_SID%^) 已重定向到: %TARGET_PROFILE%
 ) else (
     echo [!] 未能动态获取 SID，尝试搜索现有注册表项...
     for /f "tokens=*" %%A in ('reg query "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\ProfileList" /s /f "%TARGET_USER%" ^| findstr /i "HKEY_LOCAL_MACHINE"') do (
@@ -243,6 +243,14 @@ if exist "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe" (
     set "SYS_BROWSER=C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe"
 ) else if exist "C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe" (
     set "SYS_BROWSER=C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe"
+)
+
+REM 系统默认程序关联 UserChoice 受 ACL 保护无法删除、且指向 Edge，故将 Edge 的 ProgId 处理程序重定向到目标浏览器
+if defined SYS_BROWSER (
+    reg add "HKCU\\Software\\Classes\\MSEdgeHTM" /ve /t REG_SZ /d "URL:HyperText Transfer Protocol" /f >nul 2>&1
+    reg add "HKCU\\Software\\Classes\\MSEdgeHTM" /v "URL Protocol" /t REG_SZ /d "" /f >nul 2>&1
+    reg add "HKCU\\Software\\Classes\\MSEdgeHTM\\shell\\open\\command" /ve /t REG_SZ /d "\\"!SYS_BROWSER!\\" --single-argument \\"%%1\\"" /f >nul 2>&1
+    reg delete "HKCU\\Software\\Classes\\MSEdgeHTM\\shell\\open\\command" /v "DelegateExecute" /f >nul 2>&1
 )
 
 if defined SYS_BROWSER (
@@ -348,7 +356,7 @@ strWorkerBat = strDir & "\\run_account2.bat"
 q = Chr(34)
 
 ' 测试凭据是否已成功保存 (执行简单的 exit 0 测试)
-intRet = WshShell.Run("cmd.exe /c runas /savecred /user:Antigravity2 ""cmd.exe /c exit 0""", 0, True)
+intRet = WshShell.Run("cmd.exe /c runas /savecred /user:Antigravity2 ""cmd.exe /c exit 0"" < nul", 0, True)
 
 If intRet = 0 Then
     ' 凭据有效：全静默拉起，无任何窗口闪烁、秒开运行
